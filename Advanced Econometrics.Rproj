@@ -1,0 +1,16 @@
+Version: 1.0
+ProjectId: 8f824344-1d6a-49e0-a354-d998673d9434
+
+RestoreWorkspace: Default
+SaveWorkspace: Default
+AlwaysSaveHistory: Default
+
+EnableCodeIndexing: Yes
+UseSpacesForTab: Yes
+NumSpacesForTab: 2
+Encoding: UTF-8
+
+RnwWeave: Sweave
+LaTeX: pdfLaTeX
+
+ProjectName: Advanced Econometrics Project

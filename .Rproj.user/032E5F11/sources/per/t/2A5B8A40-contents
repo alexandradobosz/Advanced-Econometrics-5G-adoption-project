@@ -1,0 +1,512 @@
+# Summary
+summary(fe_model)
+# Optional: Hausman test to compare FE vs RE
+re_model <- plm(formula, data = panel_data, model = "random")
+summary(re_model)
+# Define model formula (example selection)
+formula <- FiveG_Population_Coverage ~ Infrastructure + Region+ Network_coverage + Network_performance + Spectrum + Affordability + Mobile_data_affordability + Handset_affordability + Cost_of_taxes_on_mobile_data + Consumer_Readiness + Basic_Skills + Literacy
+# Optional: Hausman test to compare FE vs RE
+re_model <- plm(formula, data = panel_data, model = "random")
+summary(re_model)
+vif(fe_model)
+library(car)
+vif(fe_model)
+panel_data <- pdata.frame(mcidata, index = c("Country", "Year"))
+# Select only numeric explanatory variables (exclude ID/time variables and outcome)
+vars <- c("Infrastructure", "Affordability", "Consumer_Readiness", "Content_and_Services",
+"Network_coverage", "Network_performance", "Spectrum", "Mobile_data_affordability",
+"Handset_affordability", "Taxation", "Mobile_Ownership", "Basic_Skills",
+"Gender_Equality", "Local_Relevance", "Online_Security", "TwoG_Population_Coverage",
+"ThreeG_Population_Coverage", "FourG_Population_Coverage", "FiveG_Population_Coverage",
+"Mobile_download_speeds", "Mobile_upload_speeds", "Mobile_latencies",
+"Spectrum_assigned_in_bands_below_1GHz", "Spectrum_assigned_in_bands_between_1_3GHz",
+"Spectrum_assigned_in_bands_between_3_6GHz", "Spectrum_assigned_in_mmWave_bands",
+"Affordability_of_entry_basket_1GB", "Affordability_of_higher_basket_5GB",
+"Affordability_of_entry_basket_1GB_for_poorest_40", "Affordability_of_higher_basket_5GB_for_poorest_40",
+"Device_affordability", "Device_affordability_for_poorest_40", "Cost_of_taxes_on_mobile_data",
+"Cost_of_taxes_on_handsets", "Cost_of_sector_specific_taxes_on_mobile_data",
+"Mobile_ownership", "Literacy", "School_Life_Expectancy", "Gender_gap_in_mobile_ownership",
+"Gender_gap_in_mobile_internet", "Top_Level_Domains_TLDs_per_person", "E_Government_Score",
+"Mobile_Social_Media_Penetration", "Locally_developed_apps_per_person", "Digital_Language_Support",
+"Language_accessibility_of_top_ranked_apps", "Cybersecurity_Index")
+num_data <- panel_data[, vars]
+# Calculate correlation matrix (use complete.obs to handle missing)
+cor_matrix <- cor(num_data, use = "complete.obs")
+# Visualize
+corrplot::corrplot(cor_matrix, method = "color", tl.cex = 0.5)
+# Find highly correlated pairs > 0.8 (or < -0.8)
+high_corr <- which(abs(cor_matrix) > 0.8 & abs(cor_matrix) < 1, arr.ind = TRUE)
+# Display pairs
+high_corr_pairs <- data.frame(
+Var1 = rownames(cor_matrix)[high_corr[,1]],
+Var2 = colnames(cor_matrix)[high_corr[,2]],
+Correlation = cor_matrix[high_corr]
+)
+print(high_corr_pairs)
+dependent_var <- "FiveG_Population_Coverage"
+# Run univariate regressions
+univariate_results <- lapply(vars, function(v) {
+formula <- as.formula(paste(dependent_var, "~", v))
+model <- plm(formula, data = panel_data, model = "within")
+summary(model)$coefficients[2, c("Estimate", "Pr(>|t|)")]
+})
+univariate_df <- do.call(rbind, univariate_results)
+# Run univariate regressions
+univariate_results <- lapply(vars, function(v) {
+formula <- as.formula(paste(dependent_var, "~", v))
+model <- plm(formula, data = panel_data, model = "within")
+summary(model)$coefficients[2, c("Estimate", "Pr(>|t|)")]
+})
+dependent_var <- "FiveG_Population_Coverage"
+# Run univariate regressions
+univariate_results <- lapply(vars, function(v) {
+formula <- as.formula(paste(dependent_var, "~", v))
+model <- tryCatch({
+plm(formula, data = panel_data, model = "within")
+}, error = function(e) NULL)  # return NULL if error
+if (is.null(model)) {
+return(c(Estimate = NA, p_value = NA))
+}
+s <- summary(model)
+coefs <- s$coefficients
+# Check if there is a coefficient for v
+if (nrow(coefs) < 1) {
+return(c(Estimate = NA, p_value = NA))
+} else {
+# The variable's coefficient is always in row 1 here (no intercept in 'within' model)
+return(c(Estimate = coefs[1, "Estimate"], p_value = coefs[1, "Pr(>|t|)"]))
+}
+})
+univariate_df <- do.call(rbind, univariate_results)
+rownames(univariate_df) <- vars
+colnames(univariate_df) <- c("Estimate", "p_value")
+print(univariate_df)
+univariate_df <- do.call(rbind, univariate_results)
+rownames(univariate_df) <- vars
+colnames(univariate_df) <- c("Estimate", "p_value")
+# Show variables with p-value < 0.1 (or your threshold)
+significant_vars <- rownames(univariate_df)[univariate_df[, "p_value"] < 0.1]
+print(significant_vars)
+dependent_var <- "FiveG_Population_Coverage"
+formula_str <- paste(dependent_var, "~", paste(vars, collapse = " + "))
+formula <- as.formula(formula_str)
+# Define panel structure (adjust your actual id variables)
+panel_data <- pdata.frame(panel_data, index = c("Country", "Year"))
+# Run the fixed effects model
+model <- plm(formula, data = panel_data, model = "within")
+summary(model)
+vars <- c(
+"Infrastructure", "Affordability", "Consumer_Readiness",
+"Network_coverage", "Network_performance", "Spectrum",
+"Mobile_data_affordability", "Handset_affordability",
+"Mobile_Ownership", "Basic_Skills", "Local_Relevance",
+"Mobile_download_speeds", "Mobile_upload_speeds",
+"Affordability_of_higher_basket_5GB_for_poorest_40",
+"Device_affordability", "Device_affordability_for_poorest_40",
+"Mobile_ownership", "School_Life_Expectancy",
+"Mobile_Social_Media_Penetration", "Locally_developed_apps_per_person",
+"Digital_Language_Support"
+)
+dependent_var <- "FiveG_Population_Coverage"
+formula_str <- paste(dependent_var, "~", paste(vars, collapse = " + "))
+formula <- as.formula(formula_str)
+library(plm)
+# Define panel structure (adjust your actual id variables)
+panel_data <- pdata.frame(panel_data, index = c("Country", "Year"))
+# Run the fixed effects model
+model <- plm(formula, data = panel_data, model = "within")
+summary(model)
+# Run the fixed effects model
+model <- plm(formula, data = panel_data, model = "random")
+summary(model)
+mnodel1 <- plm(FiveG_Population_Coverage ~ Infrastructure, data = mcidata, index=c("County", "Year"), model = 'within', effec = 'twoways')
+model1 <- plm(FiveG_Population_Coverage ~ Infrastructure, data = mcidata, index=c("Country", "Year"), model = 'within', effec = 'twoways')
+summary(model1)
+model1 <- plm(FiveG_Population_Coverage ~ Infrastructure + Affordability, data = mcidata, index=c("Country", "Year"), model = 'within', effec = 'twoways')
+summary(model1)
+summary(model1)
+summary(model1)
+model1 <- plm(FiveG_Population_Coverage ~ Infrastructure + Affordability, data = mcidata, index=c("Country", "Year"), model = 'random')
+summary(model1)
+model1 <- plm(FiveG_Population_Coverage ~ Infrastructure + Affordability + Network_performance + Mobile_Ownership, data = mcidata, index=c("Country", "Year"), model = 'random')
+summary(model1)
+model1 <- plm(FiveG_Population_Coverage ~ Infrastructure + Affordability + Network_performance + Mobile_Ownership, data = mcidata, index=c("Country", "Year"), model = 'within')
+summary(model1)
+model1 <- plm(FiveG_Population_Coverage ~ Infrastructure + Affordability + Network_performance + Mobile_Ownership, data = mcidata, index=c("Country", "Year"), model = 'within', effect = 'twoways')
+summary(model1)
+model1 <- plm(FiveG_Population_Coverage ~ Infrastructure + Affordability + Network_performance + Mobile_Ownership, data = mcidata, index=c("Country", "Year"), model = 'random', effect = 'twoways')
+model1 <- plm(FiveG_Population_Coverage ~ Infrastructure + Affordability + Network_performance + Mobile_Ownership, data = mcidata, index=c("Country", "Year"), model = 'random', effect = 'twoways')
+model1 <- plm(FiveG_Population_Coverage ~ Infrastructure + Affordability + Network_performance + Mobile_Ownership, data = mcidata, index=c("Country", "Year"), model = 'random')
+summary(model1)
+model2 <- plm(FiveG_Population_Coverage ~ Infrastructure * Region, data = mcidata, model = 'within')
+model2 <- plm(FiveG_Population_Coverage ~ Infrastructure * as.Factor(Region), data = mcidata, model = 'within')
+model2 <- plm(FiveG_Population_Coverage ~ Infrastructure * as.Factor(Region), data = mcidata, model = 'within', effect = 'twoways')
+pdata <- pdata.frame(mcidata, index = c("Country", "Year"))
+# Dependent variable
+dep_var <- "FiveG_Population_Coverage"
+pdata$Region <- as.factor(pdata$Region)
+model5 <- plm(as.formula(paste(dep_var, "~ Infrastructure * Region")),
+data = pdata, model = "within", effect = "twoways")
+summary(model5)
+pdata$Year_numeric <- as.numeric(as.character(pdata$Year))
+model6 <- plm(as.formula(paste(dep_var, "~ Infrastructure + Affordability + Network_performance + Mobile_Ownership + Year_numeric")),
+data = pdata, model = "within", effect = "individual")  # only individual FE here
+summary(model6)
+full_formula <- paste(dep_var, "~ Infrastructure + Affordability + Network_performance + Mobile_Ownership")
+model_full <- plm(as.formula(full_formula),
+data = pdata, model = "within", effect = "twoways")
+summary(model_full)
+full_formula <- paste(dep_var, "~ Infrastructure + Affordability + Network_performance + Mobile_Ownership")
+model_full <- plm(as.formula(full_formula),
+data = pdata, model = "random", effect = "twoways")
+full_formula <- paste(dep_var, "~ Infrastructure + Affordability + Network_performance + Mobile_Ownership")
+model_full <- plm(as.formula(full_formula),
+data = pdata, model = "random")
+summary(model_full)
+ols_model <- lm(FiveG_Population_Coverage ~ Infrastructure + Affordability + Network_performance, data = panel_data)
+vif(ols_model)
+mcidata$Affordability_lag1 <- lag(mcidata$Affordability, 1)
+model_lagged <- plm(FiveG_Population_Coverage ~ Affordability_lag1,
+data = mcidata, model = "within")
+summary(model_lagged)
+# General model with many variables
+general_formula <- FiveG_Population_Coverage ~ Infrastructure + Affordability +
+Consumer_Readiness + Network_coverage + Network_performance +
+Mobile_data_affordability + Handset_affordability + Mobile_Ownership +
+Basic_Skills + Local_Relevance + Mobile_download_speeds +
+Mobile_upload_speeds + Device_affordability + School_Life_Expectancy +
+Mobile_Social_Media_Penetration + Locally_developed_apps_per_person +
+Digital_Language_Support
+# Fixed Effects model
+fe_model <- plm(general_formula, data = panel_data, model = "within")
+# Random Effects model
+re_model <- plm(general_formula, data = panel_data, model = "random")
+# Summary
+summary(fe_model)
+summary(re_model)
+hausman_test <- phtest(fe_model, re_model)
+print(hausman_test)
+load("~/Desktop/AE PROJECT 5G/Advanced Econometrics.Rproj")
+View(cvfit)
+setwd("/Users/aleksandra/Desktop/Advanced Econometrics/AE_Lab_10")
+library(xts)
+library(lmtest)
+library(tseries)
+library(urca)
+library(fUnitRoots)
+options(scipen=999)
+Sys.setenv(LANG = "en")
+SP500 <- read.csv("SP500.txt",
+sep = ",",
+dec = ".",
+header = T,
+stringsAsFactors = FALSE)
+head(SP500)
+tail(SP500)
+# lets convert dates into format understood by R as date
+SP500$Date <- as.Date(as.character(SP500$Date), "%Y%m%d")
+head(SP500)
+# lets select just close price into the xts object
+SP500 <- xts(SP500$Close, order.by=SP500$Date)
+head(SP500)
+# and assign a name to the column with a close price into SP500
+names(SP500)[1] <- "SP500"
+head(SP500)
+# lets load it
+source("function_import_data_into_xts.R")
+# lets import SP500 data again
+# we remove the created object
+rm(SP500)
+# and import it with the function
+SP500 <- import_data_into_xts("SP500")
+head(SP500)
+class(SP500)
+# Plot of SP500 index
+plot(SP500$SP500, main = "SP500 index")
+SP500 <- SP500["2000/",]
+head(SP500)
+plot(SP500$SP500, main = "SP500 index")
+# DF test
+# The first version of the Dickey-Fuller test
+# Because it looks like a Random walk without a drift
+df.test <- ur.df(SP500$SP500,       # vector tested
+type = c("none"),  # constant deterministic
+# component (variant 1 of the test)
+lags = 0)   # lags for augmentation of ADF part
+summary(df.test)
+# to be sure that conlusions may be drawn we need to check whether
+# there is no autocorrelation in residuals
+resids_ <- df.test@testreg$residuals
+bgtest(resids_~1, order = 1)
+bgtest(resids_~1, order = 2)
+bgtest(resids_~1, order = 3)
+bgtest(resids_~1, order = 4)
+# ADF test
+adf.test <- ur.df(SP500$SP500,
+type = c("none"),
+# selectlags = c("Fixed", "AIC", "BIC")
+lags = 1)
+summary(adf.test)
+# test.type = {"nc", "c", "ct"}
+testdf2(variable = SP500$SP500, # vector tested
+test.type = "nc", # test type (type I)
+max.augmentations = 3, # maximum number of augmentations added
+max.order=3)  # maximum number of analysed autocorrelation
+source("function_testdf2.R")
+# test.type = {"nc", "c", "ct"}
+testdf2(variable = SP500$SP500, # vector tested
+test.type = "nc", # test type (type I)
+max.augmentations = 3, # maximum number of augmentations added
+max.order=3)  # maximum number of analysed autocorrelation
+testdf2(variable = SP500$SP500, # vector tested
+test.type = "nc", # test type
+max.augmentations = 5,  # maximum number of augmentations added
+max.order=5)           # maximum order of residual lags for BG test
+pp.test <- ur.pp(SP500$SP500,           # tested series
+type = c("Z-tau"),     # standardization of the test statistic
+model = c("constant")) # constant deterministic component
+summary(pp.test)
+# lets test SP500's first differences
+pp.test.d <- ur.pp(diff.xts(SP500$SP500),
+type = c("Z-tau"),
+model = c("constant")) # constant deterministic component
+summary(pp.test.d)
+# test.type = {"nc", "c", "ct"}
+testdf2(variable = SP500$SP500, # vector tested
+test.type = "nc", # test type (type I)
+max.augmentations = 3, # maximum number of augmentations added
+max.order=3)  # maximum number of analysed autocorrelation
+testdf2(variable = diff.xts(SP500$SP500),
+test.type = "nc",
+max.augmentations = 3,max.order=2)
+pp.test <- ur.pp(SP500$SP500,           # tested series
+type = c("Z-tau"),     # standardization of the test statistic
+model = c("constant")) # constant deterministic component
+kpss.test <- ur.kpss(SP500$SP500,
+type = c("mu")) # constant deterministic component
+summary(kpss.test)
+# lets test SP500's first differences
+kpss.test.d <- ur.kpss(diff.xts(SP500$SP500),
+type = c("mu")) # constant deterministic component
+summary(kpss.test.d)
+data(USMacroG)
+library(lmtest)
+library(dynlm)
+# install.packages("devtools")
+library(devtools)
+library(ardl)
+install_github("fcbarbi/ardl", force=TRUE)
+data(USMacroG)
+data(USMacroG)
+data(package = "AER")
+USA<-as.zoo(USMacroG)
+data(USMacroG)
+data(package = "AER")
+library(lmtest)
+library(dynlm)
+# install.packages("devtools")
+library(devtools)
+library(ardl)
+library(AER)
+library(zoo)
+library(xts)
+library(fBasics)
+Sys.setenv(LANG = "en")
+options(scipen=5)
+data(USMacroG)
+data(package = "AER")
+USA<-as.zoo(USMacroG)
+#plotting DPI and consuption
+colors_ <- c("black", "red")
+plot(USA[,c("dpi","consumption")], plot.type = "single",
+col = colors_,   # colors for subsequent lines
+ylab = "dpi/consumtion", xlab = "time", # axes labels
+main = "DPI & Consumption in the USA 1950 - 2000") # title above the plot
+#plotting first difference of DPI and consuption
+plot(diff(USA[,c("dpi","consumption")]), plot.type = "single",
+col = colors_,   # colors for subsequent lines
+ylab = "dpi/consumtion", xlab = "time", # axes labels
+main = "DPI & Consumption in the USA 1950 - 2000") # title above the plot
+setwd("/Users/aleksandra/Desktop/Advanced Econometrics/AE_Lab_11")
+source("function_testdf2.R")
+testdf2(variable = diff(USA[,c("dpi")]), # vector tested
+test.type = "nc", # test.type = "nc",
+max.augmentations = 7, # maximum number of augmentations added
+max.order=5) # maximum order of residual lags for BG
+testdf2(variable = (USA[,c("dpi")]), # vector tested
+test.type = "c", # test.type = "nc",
+max.augmentations = 7, # maximum number of augmentations added
+max.order=5) # maximum order of residual lags for BG
+testdf2(variable = diff(USA[,c("consumption")]), # vector tested
+test.type = "nc", # test.type = "nc",
+max.augmentations = 3,  # maximum number of augmentations added
+max.order=5) # maximum order of residual lags for BG test
+testdf2(variable = diff(log(USA[,c("dpi")])), # vector tested
+test.type = "nc", # test.type = "nc",
+max.augmentations = 5, # maximum number of augmentations added
+max.order=5) # maximum order of residual lags for BG test
+testdf2(variable = diff(log(USA[,c("dpi")])), # vector tested
+test.type = "nc", # test.type = "nc",
+max.augmentations = 7, # maximum number of augmentations added
+max.order=5) # maximum order of residual lags for BG test
+testdf2(variable = (log(USA[,c("dpi")])), # vector tested
+test.type = "nc", # test.type = "nc",
+max.augmentations = 7, # maximum number of augmentations added
+max.order=5) # maximum order of residual lags for BG test
+testdf2(variable = (log(USA[,c("dpi")])), # vector tested
+test.type = "nc", # test.type = "nc",
+max.augmentations = 3, # maximum number of augmentations added
+max.order=5) # maximum order of residual lags for BG test
+# diff(consumption) ~ diff(dpi)+lagged(diff(dpi))
+# DL model
+dl_1 <- dynlm(d(log(consumption)) ~ d(log(dpi)) + L(d(log(dpi))), data = USA, start = c(1960, 1))
+summary(dl_1)
+#in order to draw a conclusions based on the model we would like to sort out a problem with autocorrelation
+#has this model sorted out autocorrelation issue? - nope
+bgtest(residuals(dl_1)~1, order = 1)
+# diff(consumption) ~ diff(dpi)+lagged(diff(dpi))
+# DL model
+dl_1 <- dynlm(d(log(consumption)) ~ d(log(dpi)) + L(d(log(dpi)), 1:5), data = USA, start = c(1960, 1))
+summary(dl_1)
+#in order to draw a conclusions based on the model we would like to sort out a problem with autocorrelation
+#has this model sorted out autocorrelation issue? - nope
+bgtest(residuals(dl_1)~1, order = 1)
+bgtest(residuals(dl_1)~1, order = 2)
+bgtest(residuals(dl_1)~1, order = 3)
+bgtest(residuals(dl_1)~1, order = 4)
+bgtest(residuals(dl_1)~1, order = 5)
+resettest(ardl_2, power=2:3, type="fitted")
+data(USMacroG)
+data(package = "AER")
+USA<-as.zoo(USMacroG)
+#plotting DPI and consuption
+colors_ <- c("black", "red")
+plot(USA[,c("dpi","consumption")], plot.type = "single",
+col = colors_,   # colors for subsequent lines
+ylab = "dpi/consumtion", xlab = "time", # axes labels
+main = "DPI & Consumption in the USA 1950 - 2000") # title above the plot
+# separately we add a legend definition
+legend("topleft",     # legend position - combination of top, bottom and left, right
+names(USA[,c("dpi","consumption")]), # legend elements (names of the series)
+text.col = colors_)     # colors (the same as in plot() function above)
+#Conclusions?
+# 1. Those 2 variables follows probably the same trend, in regression we would find this relation, but probably nothig more
+# What to do?
+# differentiation - is there relation between devianece from the trend?
+# we want to work on stationary TS
+#plotting first difference of DPI and consuption
+plot(diff(USA[,c("dpi","consumption")]), plot.type = "single",
+col = colors_,   # colors for subsequent lines
+ylab = "dpi/consumtion", xlab = "time", # axes labels
+main = "DPI & Consumption in the USA 1950 - 2000") # title above the plot
+# separately we add a legend definition
+legend("topleft",     # legend position - combination of top, bottom and left, right
+names(USA[,c("dpi","consumption")]), # legend elements (names of the series)
+text.col = colors_)     # colors (the same as in plot() function above)
+# for log-transformed data
+plot(diff(log(USA[,c("dpi","consumption")])), plot.type = "single",
+col = colors_,   # colors for subsequent lines
+ylab = "dpi/consumtion", xlab = "time", # axes labels
+main = "DPI & Consumption in the USA 1950 - 2000") # title above the plot
+# separately we add a legend definition
+legend("topleft",     # legend position - combination of top, bottom and left, right
+names(USA[,c("dpi","consumption")]), # legend elements (names of the series)
+text.col = colors_)     # colors (the same as in plot() function above)
+#stationarity testing
+setwd("/Users/aleksandra/Desktop/Advanced Econometrics/AE_Lab_11")
+source("function_testdf2.R")
+testdf2(variable = (USA[,c("dpi")]), # vector tested
+test.type = "c", # test.type = "nc",
+max.augmentations = 7, # maximum number of augmentations added
+max.order=5) # maximum order of residual lags for BG
+# non-stationary
+# H0: diff(dpi) ~ I(1)
+# H1: diff(dpi) ~ I(0), dpi~I(1)
+options(scipen=999)
+testdf2(variable = diff(USA[,c("consumption")]), # vector tested
+test.type = "nc", # test.type = "nc",
+max.augmentations = 3,  # maximum number of augmentations added
+max.order=5) # maximum order of residual lags for BG test
+# H0: diff(consumption) ~ I(1)
+# we cannot reject this hypothesis
+# first-differences seem to have increasing variance
+# thus, let us analyse the first difference of the log-transformed
+# first differences
+testdf2(variable = (log(USA[,c("dpi")])), # vector tested
+test.type = "nc", # test.type = "nc",
+max.augmentations = 3, # maximum number of augmentations added
+max.order=5) # maximum order of residual lags for BG test
+testdf2(variable = diff(log(USA[,c("consumption")])), # vector tested
+test.type = "nc", # test.type = "nc",
+max.augmentations = 7,  # maximum number of augmentations added
+max.order=5) # maximum order of residual lags for BG test
+# again the same result
+# that diff(log(consumption)) are non-stationary
+# we should analyse diff(diff(log(consumption)))
+View(USA)
+View(USA[41:204, ])
+testdf2(variable = diff(log(USA[41:204,c("consumption")])), # vector tested
+test.type = "nc", # test.type = "nc",
+max.augmentations = 7,  # maximum number of augmentations added
+max.order=5) # maximum order of residual lags for BG test
+testdf2(variable = diff(log(USA[41:204,c("dpi")])), # vector tested
+test.type = "nc", # test.type = "nc",
+max.augmentations = 5, # maximum number of augmentations added
+max.order=5) # maximum order of residual lags for BG test
+plot(diff(log(USA[,c("consumption")])))
+plot(diff(diff(USA[,c("consumption")])))
+##########################################################
+# Autoregressive Distributed Lagged Model
+#########################################################
+#  Distirbuted Lagged Model
+# As regressors we use lags of explanatory variables
+# start = c(1960, 1) is set to make comparison between models with different lag order possible
+# diff(consumption) ~ diff(dpi)+lagged(diff(dpi))
+# DL model
+dl_1 <- dynlm(d(log(consumption)) ~ d(log(dpi)) + L(d(log(dpi)), 1:5), data = USA, start = c(1960, 1))
+summary(dl_1)
+# short-term multiplier
+# 0.37915
+# long-term multiplier
+sum(summary(dl_1)$coefficients[2:3,1])
+# diff(consumption) ~ diff(dpi)+lagged(diff(dpi))+diff(cpi)+lagged(diff(cpi))
+# alternative model for log-transformed variables
+USA$ln_consumption = log(USA$consumption)
+USA$ln_dpi = log(USA$dpi)
+dl_ln1 <- dynlm(d(ln_consumption) ~ d(ln_dpi) + L(d(ln_dpi)), data = USA, start = c(1960, 1))
+summary(dl_ln1)
+# Diagnostics
+# 1. Autocorrelation - Breusch-Godfrey test
+# 2. Heteroskedasticity - Breusch-Pagan test
+# 3. Linearity - Ramsey's RESET test
+# 4. Normality of errors - Jarque-Bera test
+# 5. Statibility test - Chow's test
+acf(dl_1$residuals, type='correlation')
+#in order to draw a conclusions based on the model we would like to sort out a problem with autocorrelation
+#has this model sorted out autocorrelation issue? - nope
+bgtest(residuals(dl_1)~1, order = 1)
+bgtest(residuals(dl_1)~1, order = 2)
+bgtest(residuals(dl_1)~1, order = 3)
+bgtest(residuals(dl_1)~1, order = 4)
+bgtest(residuals(dl_1)~1, order = 5)
+# The residuals are autocorrelated.
+# Autocorrelation (like heteroskedasticity) leads to biased estimators of Std.Errors.
+# as a consequence, we do not know which variables are significant
+# because we cannot trust to p-values
+dl_5_all <- dynlm(d(consumption) ~ d(dpi) + L(d(dpi),c(1:5)), data = USA,start = c(1960, 1))
+summary(dl_5_all)
+dl_5 <- dynlm(d(consumption) ~ d(dpi) + L(d(dpi),c(1,2,5)), data = USA,start = c(1960, 1))
+summary(dl_5)
+#check which model is better
+# H0: the third lag estimate = the fourth lag estimate = 0
+anova(dl_5_all,dl_5)
+#conclusion? both are statistically equal so we prefer with more DF (less regressors)
+summary(dl_5)
+acf(dl_5$residuals, type='correlation')
+#has this model sorted out autocorrelation issue? - nope
+bgtest(residuals(dl_5)~1, order = 1)
+bgtest(residuals(dl_5)~1, order = 2)
+bgtest(residuals(dl_5)~1, order = 3)
+bgtest(residuals(dl_5)~1, order = 4)
+bgtest(residuals(dl_5)~1, order = 5)
+resettest(ardl_2, power=2:3, type="fitted")
